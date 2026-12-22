@@ -35,6 +35,7 @@ const activePrizeDrawn = document.getElementById("activePrizeDrawn");
 const activePrizeLeft = document.getElementById("activePrizeLeft");
 const drawCountBadge = document.getElementById("drawCountBadge");
 const btnDrawAll = document.getElementById("btnDrawAll");
+const drawSpeedMode = document.getElementById("drawSpeedMode");
 
 const currentWinnersContainer = document.getElementById("currentWinnersContainer");
 const currentWinnersGrid = document.getElementById("currentWinnersGrid");
@@ -73,6 +74,12 @@ function bindEvents() {
   btnLoadSample.addEventListener("click", loadSampleStudents);
   addPrizeForm.addEventListener("submit", handleAddPrize);
   btnDrawAll.addEventListener("click", handleDrawAll);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement !== prizeNameInput && document.activeElement !== prizeCountInput) {
+      e.preventDefault();
+      handleDrawAll();
+    }
+  });
   btnExportWinners.addEventListener("click", handleExportWinners);
   btnResetDraws.addEventListener("click", handleResetDraws);
 }
@@ -320,7 +327,7 @@ async function handleDrawAll() {
 
   try {
     for (let i = 0; i < newlyDrawn.length; i++) {
-      await showDrawReveal(pool, newlyDrawn[i], i, newlyDrawn.length);
+      await showDrawReveal(pool, newlyDrawn[i], i, newlyDrawn.length, drawSpeedMode.value);
       btnDrawAll.textContent = `抽獎中 (${i + 1}/${newlyDrawn.length})...`;
       prize.winners.push(newlyDrawn[i]);
       saveState();
@@ -340,7 +347,7 @@ async function handleDrawAll() {
   }
 }
 
-async function showDrawReveal(pool, winner, index, total) {
+async function showDrawReveal(pool, winner, index, total, mode = "full") {
   const overlay = document.createElement("div");
   overlay.className = "draw-reveal-overlay";
   overlay.innerHTML = `<div class="draw-reveal-box"><div class="draw-reveal-kicker">LUCKY DRAW ${index + 1} / ${total}</div><div class="draw-reveal-slot">準備中</div><div class="draw-reveal-countdown"></div><div class="draw-reveal-winner"></div></div>`;
@@ -349,21 +356,23 @@ async function showDrawReveal(pool, winner, index, total) {
   const countdown = overlay.querySelector(".draw-reveal-countdown");
   const winnerBox = overlay.querySelector(".draw-reveal-winner");
   const candidates = pool.slice(0, Math.min(pool.length, 18));
-  for (let i = 0; i < 14; i++) {
+  const rounds = mode === "quick" ? 5 : 14;
+  const spinDelay = mode === "quick" ? 35 : 70;
+  for (let i = 0; i < rounds; i++) {
     const candidate = candidates[Math.floor(Math.random() * candidates.length)] || winner;
     slot.textContent = candidate.name;
     slot.classList.toggle("is-flashing", i % 2 === 0);
-    await new Promise((resolve) => setTimeout(resolve, 70 + i * 12));
+    await new Promise((resolve) => setTimeout(resolve, spinDelay + i * (mode === "quick" ? 4 : 12)));
   }
   for (const n of [3, 2, 1]) {
     countdown.textContent = n;
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    await new Promise((resolve) => setTimeout(resolve, mode === "quick" ? 90 : 260));
   }
   slot.textContent = "🎉 恭喜得獎 🎉";
   winnerBox.textContent = winner.name;
   winnerBox.classList.add("is-revealed");
   triggerConfetti(55, 90);
-  await new Promise((resolve) => setTimeout(resolve, 720));
+  await new Promise((resolve) => setTimeout(resolve, mode === "quick" ? 260 : 720));
   overlay.classList.add("is-leaving");
   await new Promise((resolve) => setTimeout(resolve, 260));
   overlay.remove();
