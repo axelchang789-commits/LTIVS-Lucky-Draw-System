@@ -306,6 +306,8 @@ async function handleDrawAll() {
     }
   }
 
+  await showAudienceCountdown();
+
   // Shuffle pool
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -324,6 +326,8 @@ async function handleDrawAll() {
       prize.winners.push(newlyDrawn[i]);
       saveState();
       renderAll();
+      const classWins = prize.winners.filter((w) => w.className === newlyDrawn[i].className).length;
+      if (classWins >= 2) showFunnyToast(`🚨 ${escapeHtml(newlyDrawn[i].className || "這個班")} 班外掛警報！已經連中 ${classWins} 位！`);
       const latestCard = currentWinnersGrid.lastElementChild;
       triggerConfetti(35, 60, getElementOrigin(latestCard));
 
@@ -337,6 +341,29 @@ async function handleDrawAll() {
     btnDrawAll.innerHTML = originalBtnHTML;
     renderAll();
   }
+}
+
+async function showAudienceCountdown() {
+  const overlay = document.createElement("div");
+  overlay.className = "audience-countdown";
+  overlay.innerHTML = `<div class="countdown-message">請大家一起喊！</div><div class="countdown-number">3</div>`;
+  document.body.appendChild(overlay);
+  const number = overlay.querySelector(".countdown-number");
+  for (const n of [3, 2, 1]) {
+    number.textContent = n;
+    await new Promise((resolve) => setTimeout(resolve, 650));
+  }
+  number.textContent = "開始！";
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  overlay.remove();
+}
+
+function showFunnyToast(message) {
+  const toast = document.createElement("div");
+  toast.className = "funny-toast";
+  toast.innerHTML = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2600);
 }
 
 function getElementOrigin(el) {
@@ -471,11 +498,14 @@ function renderActivePrize() {
       const w = prize.winners[idx];
       const card = document.createElement("div");
       card.className = "winner-card";
+      const stickers = ["命運選中了你！", "這不是演習！", "請接受大家的羨慕", "今日天選之人", "手氣爆表！"];
+      const sticker = stickers[(idx + w.name.length) % stickers.length];
       card.style.animationDelay = isDrawing ? "0s" : `${Math.min(idx * 0.04, 0.6)}s`;
       card.innerHTML = `
         <span class="winner-class">${escapeHtml(w.className || "未填班級")}</span>
         <span class="winner-name">${escapeHtml(w.name)}</span>
         <span class="winner-id"><span class="winner-id-label">學號：</span><span class="winner-id-value">${escapeHtml(w.studentId || "-")}</span></span>
+        <span class="winner-sticker">${sticker}</span>
       `;
       currentWinnersGrid.appendChild(card);
     }
@@ -494,6 +524,16 @@ function renderSummary() {
   }
 
   allWinnersSummary.innerHTML = "";
+  const classCounts = {};
+  prizesWithWinners.flatMap((p) => p.winners).forEach((w) => {
+    const name = w.className || "未填班級";
+    classCounts[name] = (classCounts[name] || 0) + 1;
+  });
+  const leaderboard = Object.entries(classCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const rankBlock = document.createElement("div");
+  rankBlock.className = "luck-ranking";
+  rankBlock.innerHTML = `<h3>🏆 今日班級幸運排行榜</h3>${leaderboard.map(([name, count], i) => `<div class="rank-row"><b>${["🥇", "🥈", "🥉", "4️⃣", "5️⃣"][i]}</b><span>${escapeHtml(name)}</span><strong>${count} 位得獎</strong></div>`).join("")}`;
+  allWinnersSummary.appendChild(rankBlock);
   for (const prize of prizesWithWinners) {
     const block = document.createElement("div");
     block.className = "summary-prize-block";
@@ -505,6 +545,12 @@ function renderSummary() {
       <div class="summary-chips">${chipsHtml}</div>
     `;
     allWinnersSummary.appendChild(block);
+  }
+  if (state.prizes.length > 0 && state.prizes.every((p) => p.winners.length >= p.count || getRemainingStudents().length === 0)) {
+    const end = document.createElement("div");
+    end.className = "draw-finale";
+    end.innerHTML = `<div class="finale-title">🎉 抽獎任務完成！🎉</div><div>恭喜得獎者，也謝謝所有努力保持冷靜的觀眾！</div><div>本次幸運值已使用完畢，明天請重新登入。</div>`;
+    allWinnersSummary.prepend(end);
   }
 }
 
