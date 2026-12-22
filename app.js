@@ -35,7 +35,6 @@ const activePrizeDrawn = document.getElementById("activePrizeDrawn");
 const activePrizeLeft = document.getElementById("activePrizeLeft");
 const drawCountBadge = document.getElementById("drawCountBadge");
 const btnDrawAll = document.getElementById("btnDrawAll");
-const drawSpeedMode = document.getElementById("drawSpeedMode");
 
 const currentWinnersContainer = document.getElementById("currentWinnersContainer");
 const currentWinnersGrid = document.getElementById("currentWinnersGrid");
@@ -77,7 +76,7 @@ function bindEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement !== prizeNameInput && document.activeElement !== prizeCountInput) {
       e.preventDefault();
-      handleDrawAll();
+      handleDrawAll(true);
     }
   });
   btnExportWinners.addEventListener("click", handleExportWinners);
@@ -292,7 +291,7 @@ function deletePrize(id, event) {
 }
 
 // Fisher-Yates Shuffle & Draw (reveal 1 winner every 500ms)
-async function handleDrawAll() {
+async function handleDrawAll(instant = false) {
   if (isDrawing) return;
   const prize = state.prizes.find((p) => p.id === state.activePrizeId);
   if (!prize) return;
@@ -327,19 +326,19 @@ async function handleDrawAll() {
 
   try {
     for (let i = 0; i < newlyDrawn.length; i++) {
-      await showDrawReveal(pool, newlyDrawn[i], i, newlyDrawn.length, drawSpeedMode.value);
+      if (!instant) await showDrawReveal(pool, newlyDrawn[i], i, newlyDrawn.length, "full");
       btnDrawAll.textContent = `抽獎中 (${i + 1}/${newlyDrawn.length})...`;
       prize.winners.push(newlyDrawn[i]);
       saveState();
       renderAll();
       const latestCard = currentWinnersGrid.lastElementChild;
-      triggerConfetti(35, 60, getElementOrigin(latestCard));
+      if (!instant) triggerConfetti(35, 60, getElementOrigin(latestCard));
 
-      if (i < newlyDrawn.length - 1) {
+      if (!instant && i < newlyDrawn.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
     }
-    triggerConfetti(100, 80);
+    if (!instant) triggerConfetti(100, 80);
   } finally {
     isDrawing = false;
     btnDrawAll.innerHTML = originalBtnHTML;
