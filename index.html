@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BASH | LTIVS</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- SheetJS for Excel (.xlsx/.xls/.csv) import & export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Canvas Confetti for celebration effect -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="poster-decor" aria-hidden="true">
+    <span class="decor-bolt decor-1">⚡</span>
+    <span class="decor-star decor-2">★</span>
+    <span class="decor-bolt decor-3">⚡</span>
+    <span class="decor-star decor-4">★</span>
+    <span class="decor-disco decor-5">🪩</span>
+  </div>
+
+  <header class="app-header">
+    <div class="header-title">
+      <h1>BASH</h1>
+      <span class="badge">★ LTIVS ★</span>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill">
+        <span class="stat-label">總人數</span>
+        <span id="statTotal" class="stat-value">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">未中獎</span>
+        <span id="statRemaining" class="stat-value highlight">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">已中獎</span>
+        <span id="statWon" class="stat-value">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <!-- Left Sidebar: Setup & Prizes -->
+    <aside class="sidebar">
+      <!-- Step 1: Import Students -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. 匯入學生名單</h2>
+          <button id="btnLoadSample" class="btn btn-ghost btn-sm" title="載入 60 位測試學生">載入測試名單</button>
+        </div>
+        <p class="hint">支援 <code>.xlsx</code>、<code>.xls</code>、<code>.csv</code>，可讀取「各班並排總表」或標準「班級、學號、姓名」列表。</p>
+        <label class="file-drop" for="excelInput">
+          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" hidden />
+          <span class="file-icon">📄</span>
+          <span id="fileNameLabel">點擊選擇 Excel 檔案</span>
+        </label>
+        <div id="importStatus" class="status-msg"></div>
+      </section>
+
+      <!-- Step 2: Prize Management -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. 獎項設定</h2>
+        </div>
+        <form id="addPrizeForm" class="prize-form">
+          <input type="text" id="prizeNameInput" placeholder="獎項名稱（如：拍立得）" required />
+          <div class="prize-form-row">
+            <input type="number" id="prizeCountInput" placeholder="名額" min="1" value="1" required />
+            <button type="submit" class="btn btn-secondary">新增獎項</button>
+          </div>
+        </form>
+        <ul id="prizeList" class="prize-list"></ul>
+      </section>
+
+      <!-- Step 3: Data Actions -->
+      <section class="card actions-card">
+        <button id="btnExportWinners" class="btn btn-outline full-width" disabled>📥 匯出得獎名單 (Excel)</button>
+        <button id="btnResetDraws" class="btn btn-danger-ghost full-width">🔄 重置所有抽獎紀錄</button>
+      </section>
+    </aside>
+
+    <!-- Main Stage: Drawing & Results -->
+    <section class="stage">
+      <!-- Active Prize Draw Box -->
+      <div class="card draw-stage-card">
+        <div id="noPrizeSelected" class="empty-state">
+          <div class="empty-icon">🎁</div>
+          <h3>請從左側選擇或新增一個獎項</h3>
+          <p>匯入學生名單並選擇獎項後，即可開始抽獎。</p>
+        </div>
+
+        <div id="activePrizePanel" class="active-prize-panel hidden">
+          <div class="active-prize-header">
+            <div>
+              <span class="prize-tag">目前抽獎項目</span>
+              <h2 id="activePrizeTitle" class="active-prize-title">-</h2>
+            </div>
+            <div class="prize-quota-info">
+              <span>名額：<strong id="activePrizeTotal">0</strong></span>
+              <span>已抽出：<strong id="activePrizeDrawn">0</strong></span>
+              <span>尚餘：<strong id="activePrizeLeft" class="highlight">0</strong></span>
+            </div>
+          </div>
+
+          <div class="draw-controls">
+            <button id="btnDrawAll" class="btn btn-primary btn-lg">
+              🎉 一次抽出 <span id="drawCountBadge">0</span> 位幸運同學
+            </button>
+          </div>
+
+          <!-- Winners Display Grid -->
+          <div id="currentWinnersContainer" class="winners-section hidden">
+            <h3 class="section-subtitle">本獎項得獎名單</h3>
+            <div id="currentWinnersGrid" class="winners-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Winners Summary -->
+      <div class="card summary-card">
+        <div class="card-header">
+          <h2>🏆 總得獎名單一覽</h2>
+        </div>
+        <div id="allWinnersSummary" class="all-winners-summary">
+          <p class="hint">尚未抽出任何得獎者。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
