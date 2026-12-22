@@ -2,6 +2,7 @@ const STORAGE_KEY = "school_lucky_draw_state_v1";
 
 // Application State
 let isDrawing = false;
+let finishDrawingNow = false;
 let state = {
   students: [], // { id: string, className: string, studentId: string, name: string }
   prizes: [
@@ -76,7 +77,12 @@ function bindEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement !== prizeNameInput && document.activeElement !== prizeCountInput) {
       e.preventDefault();
-      handleDrawAll(true);
+      if (isDrawing) {
+        finishDrawingNow = true;
+        document.querySelector(".draw-reveal-overlay")?.remove();
+      } else {
+        handleDrawAll();
+      }
     }
   });
   btnExportWinners.addEventListener("click", handleExportWinners);
@@ -321,26 +327,28 @@ async function handleDrawAll(instant = false) {
 
   const newlyDrawn = shuffled.slice(0, drawCount);
   isDrawing = true;
+  finishDrawingNow = instant;
   btnDrawAll.disabled = true;
   const originalBtnHTML = btnDrawAll.innerHTML;
 
   try {
     for (let i = 0; i < newlyDrawn.length; i++) {
-      if (!instant) await showDrawReveal(pool, newlyDrawn[i], i, newlyDrawn.length, "full");
+      if (!finishDrawingNow) await showDrawReveal(pool, newlyDrawn[i], i, newlyDrawn.length, "full");
       btnDrawAll.textContent = `抽獎中 (${i + 1}/${newlyDrawn.length})...`;
       prize.winners.push(newlyDrawn[i]);
       saveState();
       renderAll();
       const latestCard = currentWinnersGrid.lastElementChild;
-      if (!instant) triggerConfetti(35, 60, getElementOrigin(latestCard));
+      if (!finishDrawingNow) triggerConfetti(35, 60, getElementOrigin(latestCard));
 
-      if (!instant && i < newlyDrawn.length - 1) {
+      if (!finishDrawingNow && i < newlyDrawn.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
     }
-    if (!instant) triggerConfetti(100, 80);
+    if (!finishDrawingNow) triggerConfetti(100, 80);
   } finally {
     isDrawing = false;
+    finishDrawingNow = false;
     btnDrawAll.innerHTML = originalBtnHTML;
     renderAll();
   }
